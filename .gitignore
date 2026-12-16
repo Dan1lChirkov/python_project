@@ -1,0 +1,7 @@
+/.venv/
+/.env
+/.pytest_cache/
+/shop.sqlite3
+/shop.sqlite3-*
+__pycache__/
+*.py[cod]

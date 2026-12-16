@@ -1,0 +1,45 @@
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+  migrate:
+    build: .
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    volumes:
+      - shop-data:/data
+
+  api:
+    build: .
+    volumes:
+      - shop-data:/data
+    environment:
+      SHOP_REDIS_URL: redis://redis:6379/0
+      SHOP_JWT_SECRET: ${SHOP_JWT_SECRET:?Set SHOP_JWT_SECRET in .env as described in README.md}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${SHOP_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/categories?limit=1', timeout=2).close()"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  shop-data:
+  redis-data:
